@@ -77,6 +77,17 @@ const flush = S => { for (let i = 0; i < 60 && S.clear; i++) tick(S, 50); };
   S = on('shark'); S.grid[H - 1] = row([0]); E.bossMove(S); assert(S.grid[H - 1].filter(c => c).length < 9);
   S = on('ice'); S.grid[H - 1] = row([]); S.grid[H - 1][2] = 'Jf'; S.src = { k: 'J', chain: 0 }; assert.equal(E.check(S), false); assert.equal(S.grid[H - 1][2], 'J'); assert.equal(E.check(S), true, 'clears after thawing');
 }
+{ // the leviathan's walls must not hand out free lines to a stack with an open side column
+  const S = newRun(); for (let y = H - 10; y < H; y++) S.grid[y] = row([9]); S.depth = 3; S.bosses = ['levi']; E.startDepth(S); S.goal = 1e9; act(S, 'drop'); assert.equal(S.lines, 0); assert.equal(S.score, 0);
+}
+{ // still water announces its end, and the chest reports its prize
+  const S = newRun(); S.frz = 100; EV.length = 0; tick(S, 200); assert(EV.some(e => e.t === 'flow'));
+  S.phase = 'shop'; S.money = 5; S.extra = ['chest']; E.use(S, 0); assert.equal(S.prize, S.money);
+}
+{ // spinning cannot keep a piece up forever, and copying cannot beat a find's limit
+  const S = newRun(); S.cur = E.make(S, 'I', 0); let ms = 0; while (S.dp === 0 && ms < 90000) { act(S, 'cw'); tick(S, 16); ms += 16; } assert(ms < 60000, 'stalled');
+  S.phase = 'shop'; S.money = 50; S.relics = { ping: 2 }; S.owned = [{ id: 'ping', paid: 5 }, { id: 'ping', paid: 5 }]; S.offer = ['ping']; assert.equal(buy(S, 0), false);
+}
 { // tricks and money
   const S = newRun(); S.relics = { freeze: 1, wish: 1, quick: 1 }; S.uses = { freeze: 1, wish: 1 }; assert(act(S, 'freeze')); const y = S.cur.y; tick(S, 5000); assert.equal(S.cur.y, y); assert.equal(act(S, 'freeze'), false);
   assert(act(S, 'wish')); assert.equal(S.cur.k, 'I'); S.swaps = 0; S.held = false; for (let i = 0; i < 3; i++) assert(act(S, 'hold')); assert.equal(act(S, 'hold'), false);
