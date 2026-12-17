@@ -1,6 +1,6 @@
 # Fathomfall
 
-A roguelike falling-block game. Stack pieces in a copper diving bell, clear lines to sink deeper, and spend what you earn on upgrades between depths. A random sea monster waits at every fourth depth.
+A roguelike falling-block game. Stack pieces in a copper diving bell, clear lines to sink deeper, and spend what you earn on upgrades between depths. One of eight sea monsters waits at every fourth depth.
 
 Play it at https://fathomfall.github.io
 
