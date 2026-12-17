@@ -91,6 +91,9 @@ const flush = S => { for (let i = 0; i < 60 && S.clear; i++) tick(S, 50); };
 { // a frozen piece in hold thaws when the frost whale is beaten
   const S = newRun(); S.boss = 'ice'; S.hold = [{ k: 'T', g: 0, f: true }]; S.got = S.goal; S.cur = null; E.settle(S); assert.equal(S.hold[0].f, false);
 }
+{ // losing a life at a boss depth brings back the same boss, even if nothing looked it up beforehand
+  for (let i = 0; i < 40; i++) { const S = newRun(); S.phase = 'shop'; S.depth = 7; S.bosses = []; leave(S); const b = S.boss; S.lives = 2; S.phase = 'fell'; E.retry(S); assert.equal(S.boss, b); }
+}
 { // three lives: each loss replays the depth from how it began, the third ends the dive
   const S = newRun(); S.phase = 'shop'; S.depth = 6; S.money = 9; S.score = 500; S.owned = [{ id: 'tank', paid: 8 }]; S.relics = { tank: 1 }; S.map = true; leave(S); const goal = S.goal, boss = S.bosses.join();
   for (const left of [2, 1]) {

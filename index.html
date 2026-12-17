@@ -144,6 +144,7 @@ body.narrow #tools button{padding:0 4px;font-size:13px;width:58px}
 .side.tight{gap:6px}.side.tight .plate{padding:6px 9px;border-width:2px}.side.tight #fpic,.side.tight #speed,.side.tight #fname,.side.tight #frule{display:none}.side.tight .plate h2{font-size:13px;margin-bottom:2px}.side.tight #got{font-size:19px}.side.tight .round span{font-size:13px}.side.tight .sm{font-size:13px;line-height:1.3}.side.tight .bar{height:9px;margin:4px 0 2px}.side.tight .fi{width:22px;height:22px}.side.tight #finds{gap:4px}.side.tight .fi b{font-size:13px;line-height:1;padding:0 2px}
 body.narrow #warn,body.narrow #fwhen{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.touch:not(.narrow) #tools{top:10px;bottom:auto}
+#lives svg{flex:none}body.slim #fp,body.slim #score,body.slim .bar{display:none}body.slim #L h2{flex-wrap:wrap;gap:0 6px!important}body.slim #warn{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}body.slim .side.tight .plate{padding:4px 6px}body.short #tools{right:8px;gap:6px}body.short #tools button{padding:0 8px;font-size:13px}
 body.short.touch #tools{right:8px;gap:6px}body.short.touch #tools button{width:64px;padding:0 4px;font-size:13px}
 body.short.touch #pad{grid-auto-flow:row;grid-template-columns:64px 64px 1fr 64px 64px;pointer-events:none}body.short #pad button{pointer-events:auto;height:58px}
 @media(max-width:739px){body.short.touch #pad{grid-template-columns:52px 52px 1fr 52px 52px}body.short.touch #tools button{width:52px}}
@@ -266,7 +267,7 @@ const preview=S=>S.boss==='crab'?1:has(S,'spy')?5:3;
 const LIVES=3;
 function newRun(){const S={lives:LIVES,mark:null,bag:[...'IOTSZJL'],q:[],hold:[],held:false,cur:null,depth:0,goal:0,got:0,score:0,lines:0,combo:-1,relics:{},phase:'play',boss:null,grid:[],uses:{},extra:[],dry:0,nclr:0,dclr:0,dlin:0,grow:0,goldn:0,frz:0,swaps:0,pocket:0,map:false,acc:0,lock:0,resets:0,low:0,dp:0,hole:4,clear:null,offer:[],best4:0,fours:0,quad:0,money:0,owned:[],bosses:[],pay:[],rolls:0,swept:false};S.grid=Array.from({length:H},()=>blank(S));startDepth(S);return S}
 // Remember the run as it stood before this depth, so a lost life can replay it.
-function startDepth(S){S.mark=null;S.mark=JSON.stringify(S);S.goal=targetFor(S,S.depth+1);S.depth++;S.map=false;S.got=Math.round(S.goal*.15*has(S,'start'));S.dclr=S.dlin=S.frz=0;if(has(S,'bail'))lower(S,3*has(S,'bail'));S.dp=0;S.combo=-1;S.fours=0;S.boss=bossAt(S,S.depth);S.uses={ping:has(S,'ping'),freeze:has(S,'freeze'),wish:has(S,'wish')};S.phase='play';S.offer=[];
+function startDepth(S){bossAt(S,S.depth+1);S.mark=null;S.mark=JSON.stringify(S);S.goal=targetFor(S,S.depth+1);S.depth++;S.map=false;S.got=Math.round(S.goal*.15*has(S,'start'));S.dclr=S.dlin=S.frz=0;if(has(S,'bail'))lower(S,3*has(S,'bail'));S.dp=0;S.combo=-1;S.fours=0;S.boss=bossAt(S,S.depth);S.uses={ping:has(S,'ping'),freeze:has(S,'freeze'),wish:has(S,'wish')};S.phase='play';S.offer=[];
  // the walls can complete rows that had a gap at the side: those wash away unscored, or one piece would clear them all
  if(S.boss==='levi'){for(const r of S.grid)r[0]=r[W-1]='#';S.grid=S.grid.filter(r=>r.some(c=>!c));while(S.grid.length<H)S.grid.unshift(blank(S))}
  emit('depth');spawn(S)}
@@ -401,12 +402,12 @@ function drawBell(x){const t=c*.55,L=c*1.5-t,w=c*10+2*t,top=dome,h=c*20+t,mid=L+
  x.fillStyle='#ffe7a8';x.strokeStyle='#7b451f';x.lineWidth=c*.12;for(const X of[L-c*.2,L+w+c*.2]){x.beginPath();x.arc(X,top+c*.4,c*.42,0,TAU);x.fill();x.stroke()}}
 
 /* ---------- layout ---------- */
-function layout(){vw=innerWidth;vh=innerHeight;dpr=Math.min(devicePixelRatio||1,2);cv.width=vw*dpr;cv.height=vh*dpr;narrow=vw<660;short=!narrow&&vh<520;const touch=matchMedia('(pointer:coarse)').matches;document.body.className=(narrow?'narrow ':short?'short ':'')+(touch?'touch':'');
+function layout(){vw=innerWidth;vh=innerHeight;dpr=Math.min(devicePixelRatio||1,2);cv.width=vw*dpr;cv.height=vh*dpr;short=vh<520&&vw>vh*1.2;narrow=!short&&vw<660;const touch=matchMedia('(pointer:coarse)').matches;document.body.className=(narrow?'narrow ':short?'short ':'')+(touch?'touch':'');
  const pad=padH=touch&&!short?72:0,head=narrow?144:8,k=narrow||short?1.9:2.9;let side=clamp(vw*.2,132,210);
  c=Math.max(10,Math.floor(Math.min((vh-head-pad-10)/(20.9+k),narrow?(vw-(touch?110:100))/11.2:(vw-2*side-56)/11.8)));
  dome=c*k;bx=Math.round((vw-10*c)/2);by=Math.round(head+dome+Math.max(0,(vh-head-pad-10-c*(20.9+k))/2));if(narrow)bx=Math.round(Math.max(c*.9,Math.min(bx,vw-70-10.8*c)));
- if(short)side=clamp(bx-c*.95-18-(touch?vw<740?116:140:0),84,160);
- const st=document.documentElement.style;st.setProperty('--sw',side+'px');st.setProperty('--lx',bx-c*.95-side-10+'px');st.setProperty('--rx',bx+10*c+c*.95+10+'px');st.setProperty('--ty',Math.max(12,by)+'px');
+ if(short)side=clamp(bx-c*.95-18-(touch?vw<740?116:140:0),70,160);
+ document.body.classList.toggle('slim',short&&side<90);const st=document.documentElement.style;st.setProperty('--sw',side+'px');st.setProperty('--lx',bx-c*.95-side-10+'px');st.setProperty('--rx',bx+10*c+c*.95+10+'px');st.setProperty('--ty',Math.max(12,by)+'px');
  sprites();px=py=0;hud()}
 
 /* ---------- sea ---------- */
@@ -498,6 +499,7 @@ function progress(t){const u=clamp(gotV/S.goal,0,1),left=Math.max(0,S.goal-Math.
 // 3, 2, 1, Dive! before each depth. cd counts down in ms; below zero the last word fades while play has begun.
 const COUNT=2100;
 function countdown(){if(cd<=-500)return;const go=cd<=0,u=go?-cd/500:1-(cd%700||700)/700,k=RM?1:go?1+u*.5:1.45-.45*Math.min(1,u*4),s=c*(go?2.5:5.2)*k;g.save();g.globalAlpha=go?1-u:u>.8?(1-u)/.2:1;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.font=`${s}px Chango, sans-serif`;g.lineWidth=s*.16;g.strokeStyle='#04202e';g.fillStyle=go?'#ffd166':'#fff';const w=go?'Dive!':String(Math.ceil(cd/700)),x=bx+5*c,y=by+13*c;g.strokeText(w,x,y);g.fillText(w,x,y);g.restore()}
+function startCount(){if(!COUNT)return;cd=COUNT;das=null;soft=false;sfx([440,.16,.22,'triangle'])}
 function runCount(ms){if(cd<=-500)return;const was=Math.ceil(cd/700);cd-=ms;const now=Math.ceil(cd/700);if(cd>0&&now<was)sfx([440,.16,.22,'triangle']);if(was>0&&cd<=0)sfx([880,.45,.26,'triangle'],[1320,.5,.16,'sine',0,.04])}
 function lamps(t){const a=clamp((dv-3)/4,0,1)*.5;for(const d of[-1,1]){const x=bx+5*c+d*c*5.75,y=by+c*.4;glowAt(x,y,c*2.6,'#ffe7a8',.35+a*.6);if(a>.02){const L=c*13,q=g.createRadialGradient(x,y,0,x,y,L);q.addColorStop(0,`rgba(255,236,178,${a*.6})`);q.addColorStop(1,'rgba(255,236,178,0)');g.fillStyle=q;const s=Math.sin(t*.4+d)*.08;g.beginPath();g.moveTo(x,y);g.arc(x,y,L,d>0?.25+s:Math.PI-.85+s,d>0?.85+s:Math.PI-.25+s);g.fill()}}}
 
@@ -559,7 +561,7 @@ function react(){for(const e of EV.splice(0)){const mx=bx+5*c;
  if(e.t==='rubble'){hit=null;shake=10;for(let x=0;x<10;x++)puff(X(x+.5),by+20*c,3,COL.R);sfx([80,.5,.5,'sawtooth',40])}
  if(e.t==='ping'){rings.push({x:mx,y:by+18*c,r:c*16,l:1,col:'#8ff0ea'},{x:mx,y:by+18*c,r:c*10,l:1,col:'#fff'});for(let x=0;x<10;x++)puff(X(x+.5),by+18*c,6,'#8ff0ea');sfx([1200,.9,.3,'sine',1100]);hud()}
  if(e.t==='tank'){flash=.8;shake=14;for(let i=0;i<60;i++)puff(X(Math.random()*10),by+Math.random()*12*c,1,'#fff',1.4);pop('Spare air!',mx,by+6*c,c*1.5,'#8ff0ea');sfx([200,.9,.4,'triangle',900]);hud()}
- if(e.t==='depth'&&!demo&&COUNT){cd=COUNT;das=null;soft=false;sfx([440,.16,.22,'triangle'])}
+ if(e.t==='depth'&&!demo)startCount();
  if(e.t==='depth'){rush=RM?0:1;if(!demo){const b=S.boss;banner(b?BOSS[b][0]:PLACES[(S.depth-1)%12],b?BOSS[b][1]:S.depth*90+' metres down');if(b){shake=14;sfx([60,1.6,.6,'sawtooth',34],[63,1.6,.4,'sawtooth',36])}else sfx([300,1.1,.16,'sine',120])}hud()}
  if(e.t==='done')cashSeen=S.money; // the payout screen rings up each line itself
  if(e.t==='done'&&!demo){hud();flash=.4;sfx([hz(24),.5,.2,'triangle'],[hz(31),.5,.2,'triangle',0,.1],[hz(36),.9,.2,'triangle',0,.2]);if(e.boss){for(let i=0;i<90;i++)puff(X(Math.random()*10),by+Math.random()*20*c,1,'#ffd166',2);shake=16}setTimeout(payday,RM?100:900)}
@@ -689,7 +691,7 @@ function fell(){if(S.phase!=='fell')return;veil(`<div class="full">${WRECK}<h2>Y
  const go=f=>()=>performance.now()>lockUI&&f();$('retry').onclick=go(()=>{audio();veil('');document.activeElement?.blur();parts=[];pops=[];retry(S);cashSeen=S.money;hud()});$('quit').onclick=go(()=>{S.phase='over';over()})}
 function over(){if(S.phase!=='over')return;const n=record();veil(`<div class="full">${WRECK}<h2>${n?'Your best dive yet':'Out of air'}</h2><p>${blame()} at ${fmt(S.depth*90)} metres. You needed ${fmt(Math.max(0,S.goal-S.got))} more points to clear the depth.</p>${stats()}${held()}<button class="go" id="again">Dive again</button></div>`);$('again').onclick=()=>performance.now()>lockUI&&begin()}
 function won(){record();veil(`<div class="full"><h2>You reached the bottom</h2><p>Nobody has come this deep. You can surface now, or find out what is further down.</p>${stats()}${held()}<button class="go" id="more">Keep sinking</button><button class="alt" id="again">Start a new dive</button></div>`);$('more').onclick=()=>{S.phase='shop';shop()};$('again').onclick=begin}
-function pause(on=!paused){if(demo||S.phase!=='play')return;paused=on;das=null;soft=false;if(on){ac?.suspend();const o=RELICS.filter(r=>has(S,r.id));veil(`<div class="full"><h2>Paused</h2>${KEYS()}${o.length?`<div class="keys">${o.map(r=>`<span><b>${r.n}${has(S,r.id)>1?' x'+has(S,r.id):''}</b> ${r.d}</span>`).join('')}</div>`:''}<button class="go" id="res">Keep diving</button><button class="alt" id="quit">Give up this dive</button></div>`);$('res').onclick=()=>pause(false);$('quit').onclick=()=>{paused=false;S.phase='over';ac?.resume();over()}}else{veil('');document.activeElement?.blur();audio()}}
+function pause(on=!paused){if(demo||S.phase!=='play')return;paused=on;das=null;soft=false;if(on){ac?.suspend();const o=RELICS.filter(r=>has(S,r.id));veil(`<div class="full"><h2>Paused</h2>${KEYS()}${o.length?`<div class="keys">${o.map(r=>`<span><b>${r.n}${has(S,r.id)>1?' x'+has(S,r.id):''}</b> ${r.d}</span>`).join('')}</div>`:''}<button class="go" id="res">Keep diving</button><button class="alt" id="quit">Give up this dive</button></div>`);$('res').onclick=()=>pause(false);$('quit').onclick=()=>{paused=false;S.phase='over';ac?.resume();over()}}else{veil('');document.activeElement?.blur();audio();startCount()}}
 
 /* ---------- input ---------- */
 let das=null,soft=false;const MAP={ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',ArrowUp:'cw',KeyX:'cw',KeyW:'cw',KeyZ:'ccw',Space:'drop',KeyC:'hold',ShiftLeft:'hold',ShiftRight:'hold',KeyF:'ping',KeyG:'freeze',KeyR:'wish'};
