@@ -35,6 +35,9 @@ const flush = S => { for (let i = 0; i < 60 && S.clear; i++) tick(S, 50); };
 { // pressing down never cashes in slow-speed time: one 16ms frame moves at most one row
   const S = newRun(); tick(S, 980); const y = S.cur.y; tick(S, 16, true); assert(S.cur.y - y <= 1);
 }
+{ // every piece starts fully in view on an open board
+  const S = newRun(); for (const k of 'IOTSZJLPDB') { E.spawn(S, { k, g: 0 }); assert(S.cur.c.every(([, y]) => y + S.cur.y >= 2), k); }
+}
 { // shop: buy, sell at a loss, slots, clashes, and the bag always returns to where it started
   const S = newRun(); S.phase = 'shop'; const bag = [...S.bag].sort().join('');
   for (const r of RELICS) { S.money = 50; S.offer = [r.id]; S.relics = {}; S.owned = []; assert(buy(S, 0)); assert.equal(S.money, 50 - r.c); assert(sell(S, 0)); assert(S.money < 50 && S.money > 50 - r.c, r.id); assert.equal([...S.bag].sort().join(''), bag); }
