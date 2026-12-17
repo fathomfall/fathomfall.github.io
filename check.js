@@ -38,6 +38,13 @@ const flush = S => { for (let i = 0; i < 60 && S.clear; i++) tick(S, 50); };
 { // every piece starts fully in view on an open board
   const S = newRun(); for (const k of 'IOTSZJLPDB') { E.spawn(S, { k, g: 0 }); assert(S.cur.c.every(([, y]) => y + S.cur.y >= 2), k); }
 }
+{ // four-line clears in a row build up, misses keep the run alive, a smaller clear ends it
+  const S = newRun(); S.goal = 1e9;
+  const clear = n => { S.combo = -1; S.grid = S.grid.map(() => E.blank(S)); S.grid[H - n - 1][0] = 'J'; for (let y = H - n; y < H; y++) S.grid[y] = row([9]); S.cur = E.make(S, 'I', 0); act(S, 'cw'); while (act(S, 'right')); const b = S.score, m = S.money; act(S, 'drop'); const got = [S.score - b, S.money - m]; flush(S); return got; };
+  assert.deepEqual([4, 4, 4, 4, 4, 4].map(clear), [[800, 0], [1200, 1], [1600, 2], [2000, 3], [2400, 3], [2400, 3]]);
+  S.grid = S.grid.map(() => E.blank(S)); act(S, 'drop'); assert.equal(S.quad, 6);
+  clear(1); assert.equal(S.quad, 0); assert.deepEqual(clear(4), [800, 0]);
+}
 { // shop: buy, sell at a loss, slots, clashes, and the bag always returns to where it started
   const S = newRun(); S.phase = 'shop'; const bag = [...S.bag].sort().join('');
   for (const r of RELICS) { S.money = 50; S.offer = [r.id]; S.relics = {}; S.owned = []; assert(buy(S, 0)); assert.equal(S.money, 50 - r.c); assert(sell(S, 0)); assert(S.money < 50 && S.money > 50 - r.c, r.id); assert.equal([...S.bag].sort().join(''), bag); }
