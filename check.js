@@ -3,7 +3,7 @@ const fs = require('fs'), assert = require('assert'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 const src = html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
 for (const m of html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)) new Function(m[1]); // every script parses
-const E = new Function(src + ';return{newRun,startDepth,act,tick,buy,sell,reroll,sweep,leave,stock,upgrade,goalFor,sellFor,use,bossMove,check,targetFor,price,rollCost,tall,SUPPLIES,BOSS,SH,think,points,place,interval,ghostY,settle,spawn,make,fits,blank,RELICS,EV,H,W}')();
+const E = new Function(src + ';return{newRun,startDepth,act,tick,buy,sell,reroll,sweep,leave,stock,upgrade,goalFor,sellFor,retry,use,bossMove,check,targetFor,price,rollCost,tall,SUPPLIES,BOSS,SH,think,points,place,interval,ghostY,settle,spawn,make,fits,blank,RELICS,EV,H,W}')();
 const { newRun, act, tick, buy, sell, reroll, sweep, leave, think, RELICS, EV, H, W } = E;
 const row = (gap, v = 'J') => Array.from({ length: W }, (_, x) => gap.includes(x) ? 0 : v);
 const flush = S => { for (let i = 0; i < 60 && S.clear; i++) tick(S, 50); };
@@ -30,7 +30,7 @@ const flush = S => { for (let i = 0; i < 60 && S.clear; i++) tick(S, 50); };
   const D = newRun(); D.relics.hook = 1; for (let i = 0; i < 3; i++) { act(D, 'hold'); act(D, 'drop'); flush(D); } assert.equal(D.hold.length, 2);
 }
 { // spare air saves one run-ending spawn; without it the run ends
-  for (const tank of [1, 0]) { const S = newRun(); S.relics.tank = tank; for (let y = 0; y < H; y++) S.grid[y] = row([0]); E.spawn(S); assert.equal(S.phase, tank ? 'play' : 'over'); }
+  for (const tank of [1, 0]) { const S = newRun(); S.lives = 1; S.relics.tank = tank; for (let y = 0; y < H; y++) S.grid[y] = row([0]); E.spawn(S); assert.equal(S.phase, tank ? 'play' : 'over'); }
 }
 { // pressing down never cashes in slow-speed time: one 16ms frame moves at most one row
   const S = newRun(); tick(S, 980); const y = S.cur.y; tick(S, 16, true); assert(S.cur.y - y <= 1);
@@ -88,6 +88,18 @@ const flush = S => { for (let i = 0; i < 60 && S.clear; i++) tick(S, 50); };
   const S = newRun(); S.cur = E.make(S, 'I', 0); let ms = 0; while (S.dp === 0 && ms < 90000) { act(S, 'cw'); tick(S, 16); ms += 16; } assert(ms < 60000, 'stalled');
   S.phase = 'shop'; S.money = 50; S.relics = { ping: 2 }; S.owned = [{ id: 'ping', paid: 5 }, { id: 'ping', paid: 5 }]; S.offer = ['ping']; assert.equal(buy(S, 0), false);
 }
+{ // a frozen piece in hold thaws when the frost whale is beaten
+  const S = newRun(); S.boss = 'ice'; S.hold = [{ k: 'T', g: 0, f: true }]; S.got = S.goal; S.cur = null; E.settle(S); assert.equal(S.hold[0].f, false);
+}
+{ // three lives: each loss replays the depth from how it began, the third ends the dive
+  const S = newRun(); S.phase = 'shop'; S.depth = 6; S.money = 9; S.score = 500; S.owned = [{ id: 'tank', paid: 8 }]; S.relics = { tank: 1 }; S.map = true; leave(S); const goal = S.goal, boss = S.bosses.join();
+  for (const left of [2, 1]) {
+    S.score += 999; S.money += 50; let n = 0; while (S.phase === 'play' && n++ < 500) { if (S.clear) tick(S, 600); else act(S, 'drop'); }
+    assert.equal(S.phase, 'fell'); assert.equal(S.lives, left); assert.equal(act(S, 'drop'), false); E.retry(S);
+    assert.deepEqual([S.phase, S.depth, S.score, S.money, S.relics.tank, S.goal, S.bosses.join(), S.lives], ['play', 7, 500, 9, 1, goal, boss, left]); assert(S.grid.every(r => r.every(c => !c)));
+  }
+  let n = 0; while (S.phase === 'play' && n++ < 500) { if (S.clear) tick(S, 600); else act(S, 'drop'); } assert.equal(S.phase, 'over'); E.retry(S); assert.equal(S.phase, 'over');
+}
 { // tricks and money
   const S = newRun(); S.relics = { freeze: 1, wish: 1, quick: 1 }; S.uses = { freeze: 1, wish: 1 }; assert(act(S, 'freeze')); const y = S.cur.y; tick(S, 5000); assert.equal(S.cur.y, y); assert.equal(act(S, 'freeze'), false);
   assert(act(S, 'wish')); assert.equal(S.cur.k, 'I'); S.swaps = 0; S.held = false; for (let i = 0; i < 3; i++) assert(act(S, 'hold')); assert.equal(act(S, 'hold'), false);
@@ -102,6 +114,7 @@ const depths = [], seen = new Set(), used = new Set(), met = new Set(), pieces =
 for (let g = 0; g < 120; g++) {
   const S = newRun(); let n = 0;
   while (S.phase !== 'over' && n < 900 && S.depth < 17) {
+    if (S.phase === 'fell') { E.retry(S); continue; }
     if (S.phase === 'won') { S.phase = 'shop'; }
     if (S.phase === 'shop') {
       (pieces[S.depth] ||= []).push(S.lines - (S._l || 0)); cash.push(S.pay.reduce((a, p) => a + p[1], 0)); S._l = S.lines;
